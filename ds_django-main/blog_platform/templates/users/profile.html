@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .profile-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    .profile-card {
+        border-radius: 10px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        align-items: center;
+    }
+    .profile-image {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #f0f0f0;
+    }
+    .form-control:disabled {
+        background-color: #f8f9fa;
+        opacity: 1;
+    }
+    .hidden {
+        display: none;
+    }
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+    }
+    .image-preview-container {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        margin-bottom: 15px;
+    }
+</style>
+
+<div class="container mt-5 profile-container">
+    <div class="card profile-card">
+        <div class="card-body">
+            <h2 class="card-title mb-4">Profile</h2>
+            
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            <form method="POST" enctype="multipart/form-data" id="profileForm">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" class="form-control" 
+                           id="usernameField" 
+                           value="{{ user.username }}" 
+                           readonly>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" 
+                           id="emailField" 
+                           value="{{ user.email }}" 
+                           readonly>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Profile Picture</label>
+                    <div class="image-preview-container">
+                        <img src="{{ user.profile.image.url }}" 
+                             class="profile-image" 
+                             id="profileImagePreview"
+                             alt="Profile picture">
+                        <div>
+                            <input type="file" 
+                                   class="form-control hidden" 
+                                   id="imageInput"
+                                   name="{{ p_form.image.html_name }}">
+                            <div id="currentImageText" class="text-muted">
+                                Current: {{ user.profile.image.name }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button type="button" id="editBtn" class="btn btn-secondary">Edit Profile</button>
+                    <button type="submit" id="saveBtn" class="btn btn-primary hidden">Save Changes</button>
+                    <button type="button" id="cancelBtn" class="btn btn-outline-secondary hidden">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const editBtn = document.getElementById('editBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const usernameField = document.getElementById('usernameField');
+    const emailField = document.getElementById('emailField');
+    const imageInput = document.getElementById('imageInput');
+    const currentImageText = document.getElementById('currentImageText');
+    const profileImagePreview = document.getElementById('profileImagePreview');
+    
+    // Store original values
+    const originalValues = {
+        username: usernameField.value,
+        email: emailField.value,
+        image: profileImagePreview.src
+    };
+    
+    // Edit button click handler
+    editBtn.addEventListener('click', function() {
+        // Enable editing
+        usernameField.readOnly = false;
+        emailField.readOnly = false;
+        imageInput.classList.remove('hidden');
+        currentImageText.classList.add('hidden');
+        
+        // Toggle buttons
+        editBtn.classList.add('hidden');
+        saveBtn.classList.remove('hidden');
+        cancelBtn.classList.remove('hidden');
+    });
+    
+    // Cancel button click handler
+    cancelBtn.addEventListener('click', function() {
+        // Restore original values
+        usernameField.value = originalValues.username;
+        emailField.value = originalValues.email;
+        profileImagePreview.src = originalValues.image;
+        
+        // Disable editing
+        usernameField.readOnly = true;
+        emailField.readOnly = true;
+        imageInput.classList.add('hidden');
+        currentImageText.classList.remove('hidden');
+        imageInput.value = ''; // Clear file input
+        
+        // Toggle buttons
+        editBtn.classList.remove('hidden');
+        saveBtn.classList.add('hidden');
+        cancelBtn.classList.add('hidden');
+    });
+    
+    // Preview image when selected
+    imageInput.addEventListener('change', function(e) {
+        if (e.target.files && e.target.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                profileImagePreview.src = event.target.result;
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+    });
+});
+</script>
+{% endblock %}
